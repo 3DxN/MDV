@@ -2,6 +2,7 @@
 
 **Status:** proposal for discussion, 2026-12-02
 **Based on:** MDV `95b9a98d` (main) and AIDA-3D `0221fca` (master)
+**Detailed design of Option B:** [aida3d-shared-package.md](aida3d-shared-package.md)
 
 ## Summary
 
@@ -77,7 +78,7 @@ index (glTF meshes, per-mesh properties, embeddings).
 | Lint and format | Biome, React Compiler ESLint rules | ESLint 8 and Prettier (tabs), skipped during builds | Reformat. Fix a Rules of Hooks violation: `VivViewerWrapper.tsx` calls hooks after an early return (line 42). |
 | Undeclared imports | – | `@deck.gl/core`, `@deck.gl/layers`, `@vivjs/extensions`, `@vivjs/types`, `@react-aria/i18n`, `@react-aria/utils`, `@react-types/slider`, `@internationalized/number` | These resolve today only through npm's hoisting. pnpm's strict layout won't resolve them unless they are declared. |
 | Server-side JS | – | express, body-parser, ip, concurrently, connect-history-api-fallback, xml2js | Not needed in MDV. |
-| Test runner | Vitest 4.0.18 | `node --test` | Port the 8 tests. |
+| Test runner | Vitest 4.1.5 | `node --test` | Port the 8 tests. |
 | Node | 22 in CI | 20 in CI | No conflict. |
 
 ### 3.2 Infrastructure and runtime issues
@@ -243,8 +244,8 @@ flowchart LR
   pkg -->|"zarrita, Range requests"| route["Flask spatial/ route"] --> proj
 ```
 
-Package surface (illustrative). It has no MDV imports; React, deck.gl, Viv, zarrita and three are
-peer dependencies:
+Package surface (illustrative; [aida3d-shared-package.md](aida3d-shared-package.md) §3 supersedes
+it). It has no MDV imports; React, deck.gl, Viv and zarrita are peer dependencies:
 
 ```ts
 export interface AidaSource {
@@ -275,8 +276,9 @@ On the MDV side:
 - **`src/react/aida/` (new).**
   - `Aida2DChart` and `Aida3DChart`, extending `BaseReactChart`.
   - The session registry, the label↔row map, and the zod config schemas.
-  - Both charts are imported from `registerChartModules.ts`, flagged `preview: true` until signed
-    off, and their `required` check looks for AIDA metadata on the datasource.
+  - Both charts are registered through `src/charts/lazyChartRegistrations.ts`, flagged
+    `preview: true` until signed off, and their `required` check looks for AIDA metadata on the
+    datasource.
 - **mdvtools.**
   - `MDVProject.add_aida_dataset(...)` and a CLI command.
   - Chart builders in `python/mdvtools/charts/`.
@@ -332,11 +334,11 @@ The estimates assume one developer who knows both codebases.
 
 - Create the package (for example `@3dxn/aida-viewers`) in an AIDA workspace, and have the Next.js
   app use it.
-- Replace the five React contexts, used by 27 files, with a session object from `createAidaSession`.
+- Replace the five React contexts, used by 21 files, with a session object from `createAidaSession`.
   This lets two separate React roots share one session.
 - Expose the props in §5.
-- Keep Next.js imports out of the package, and make React, deck.gl, Viv, zarrita and three peer
-  dependencies.
+- Keep Next.js imports out of the package, and make React, deck.gl, Viv and zarrita peer
+  dependencies. three.js is an ordinary dependency, since MDV doesn't use it.
 - Styling:
   - Ship compiled CSS, or document the Tailwind content path.
   - Switch `@tailwindcss/forms` to its class strategy.
